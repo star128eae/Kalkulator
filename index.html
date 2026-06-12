@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator</title>
+<style>
+  :root {
+    --case: #2b2b2e;
+    --case-edge: #3a3a3e;
+    --lcd-bg: #c8d4b8;
+    --lcd-text: #1f2a1a;
+    --key-dark: #44444a;
+    --key-light: #5a5a62;
+    --key-accent: #ff7a45;
+    --key-accent-text: #fff8f0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: #17171a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .calc {
+    width: 100%;
+    max-width: 340px;
+    background: var(--case);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow:
+      0 10px 30px rgba(0,0,0,0.5),
+      inset 0 1px 0 var(--case-edge);
+  }
+
+  .brand {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: #8a8a90;
+    text-align: right;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+
+  .display {
+    background: var(--lcd-bg);
+    border-radius: 8px;
+    padding: 18px 16px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 0 0 2px #00000022, inset 0 4px 10px rgba(0,0,0,0.15);
+    overflow: hidden;
+  }
+
+  .display-history {
+    font-size: 13px;
+    color: #5a6650;
+    min-height: 16px;
+    text-align: right;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  .display-current {
+    font-size: 36px;
+    color: var(--lcd-text);
+    text-align: right;
+    font-weight: bold;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 16px 0;
+    cursor: pointer;
+    color: #f0f0f2;
+    background: var(--key-dark);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+    transition: transform 0.05s ease, filter 0.1s ease;
+  }
+
+  button:active {
+    transform: translateY(2px);
+    filter: brightness(0.9);
+  }
+
+  .op {
+    background: var(--key-light);
+  }
+
+  .accent {
+    background: var(--key-accent);
+    color: var(--key-accent-text);
+  }
+
+  .span-2 {
+    grid-column: span 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="brand">CALC // 01</div>
+
+  <div class="display">
+    <div class="display-history" id="history">&nbsp;</div>
+    <div class="display-current" id="current">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="op" onclick="clearAll()">AC</button>
+    <button class="op" onclick="deleteLast()">DEL</button>
+    <button class="op" onclick="chooseOperator('%')">%</button>
+    <button class="accent" onclick="chooseOperator('÷')">÷</button>
+
+    <button onclick="appendNumber('7')">7</button>
+    <button onclick="appendNumber('8')">8</button>
+    <button onclick="appendNumber('9')">9</button>
+    <button class="accent" onclick="chooseOperator('×')">×</button>
+
+    <button onclick="appendNumber('4')">4</button>
+    <button onclick="appendNumber('5')">5</button>
+    <button onclick="appendNumber('6')">6</button>
+    <button class="accent" onclick="chooseOperator('-')">-</button>
+
+    <button onclick="appendNumber('1')">1</button>
+    <button onclick="appendNumber('2')">2</button>
+    <button onclick="appendNumber('3')">3</button>
+    <button class="accent" onclick="chooseOperator('+')">+</button>
+
+    <button class="span-2" onclick="appendNumber('0')">0</button>
+    <button onclick="appendNumber('.')">.</button>
+    <button class="accent" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let currentValue = '0';
+  let previousValue = null;
+  let operator = null;
+  let resetNext = false;
+
+  const currentEl = document.getElementById('current');
+  const historyEl = document.getElementById('history');
+
+  function updateDisplay() {
+    currentEl.textContent = currentValue;
+    historyEl.textContent = previousValue !== null && operator
+      ? `${previousValue} ${operator}`
+      : '\u00A0';
+  }
+
+  function appendNumber(num) {
+    if (resetNext) {
+      currentValue = '0';
+      resetNext = false;
+    }
+    if (num === '.' && currentValue.includes('.')) return;
+    if (currentValue === '0' && num !== '.') {
+      currentValue = num;
+    } else {
+      if (currentValue.length >= 12) return;
+      currentValue += num;
+    }
+    updateDisplay();
+  }
+
+  function chooseOperator(op) {
+    if (operator && !resetNext) {
+      calculate();
+    }
+    previousValue = currentValue;
+    operator = op;
+    resetNext = true;
+    updateDisplay();
+  }
+
+  function calculate() {
+    if (operator === null || previousValue === null) return;
+    const a = parseFloat(previousValue);
+    const b = parseFloat(currentValue);
+    let result;
+
+    switch (operator) {
+      case '+': result = a + b; break;
+      case '-': result = a - b; break;
+      case '×': result = a * b; break;
+      case '÷': result = b === 0 ? NaN : a / b; break;
+      case '%': result = a % b; break;
+      default: return;
+    }
+
+    currentValue = Number.isNaN(result) ? 'Error' : trimResult(result);
+    operator = null;
+    previousValue = null;
+    resetNext = true;
+    updateDisplay();
+  }
+
+  function trimResult(num) {
+    let str = num.toString();
+    if (str.length > 12) {
+      str = parseFloat(num.toPrecision(10)).toString();
+    }
+    return str;
+  }
+
+  function deleteLast() {
+    if (resetNext || currentValue === 'Error') {
+      currentValue = '0';
+      resetNext = false;
+    } else if (currentValue.length > 1) {
+      currentValue = currentValue.slice(0, -1);
+    } else {
+      currentValue = '0';
+    }
+    updateDisplay();
+  }
+
+  function clearAll() {
+    currentValue = '0';
+    previousValue = null;
+    operator = null;
+    resetNext = false;
+    updateDisplay();
+  }
+</script>
+
+</body>
+</html>
